@@ -1,0 +1,266 @@
+<!-- ASCEND Card Component -->
+<div class="ascend-card mb-4" style="max-width: 100%;">
+    <div class="ascend-header">
+        <div class="d-flex align-items-center gap-3">
+            <img src="{{ player.minecraft_skin_url }}" alt="{{ player.nickname }}" class="ascend-avatar">
+            <div class="ascend-player-info flex-grow-1">
+                <h4 class="mb-1">{{ player.nickname }}</h4>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-warning">⭐ Уровень {{ player.level }}</span>
+                    <span class="text-muted">{{ "{:,}".format(player.experience) }} XP</span>
+                </div>
+
+                <!-- Game Mode Selector -->
+                <div class="game-mode-selector d-flex flex-wrap gap-2 mt-2">
+                    {% set selected_mode = request.args.get('mode', 'bed_wars') %}
+                    <a href="?mode=bed_wars" class="mode-btn {{ 'active' if selected_mode == 'bed_wars' else '' }}">
+                        🛏️ Bed Wars
+                    </a>
+                    <a href="?mode=sky_wars" class="mode-btn {{ 'active' if selected_mode == 'sky_wars' else '' }}">
+                        ☁️ Sky Wars  
+                    </a>
+                    <a href="?mode=fireball_fight" class="mode-btn {{ 'active' if selected_mode == 'fireball_fight' else '' }}">
+                        🔥 Fireball Fight
+                    </a>
+                    <a href="?mode=tnt_run" class="mode-btn {{ 'active' if selected_mode == 'tnt_run' else '' }}">
+                        💥 TNT Run
+                    </a>
+                    <a href="?mode=duels" class="mode-btn {{ 'active' if selected_mode == 'duels' else '' }}">
+                        ⚔️ Duels
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ascend-ratings">
+        <div class="rating-grid row g-3">
+            <!-- Load ASCEND ratings for selected mode -->
+            <div class="col-12">
+                <div class="rating-loading text-center py-4" id="ratingLoading">
+                    <div class="loading-spinner mx-auto mb-3"></div>
+                    <p class="text-muted">Загрузка рейтингов для режима {{ selected_mode|title }}...</p>
+                </div>
+
+                <div class="rating-content" id="ratingContent" style="display: none;">
+                    <!-- Rating cards will be loaded here by JavaScript -->
+                </div>
+
+                <div class="no-data-message text-center py-4" id="noDataMessage" style="display: none;">
+                    <i class="fas fa-chart-line text-muted mb-3" style="font-size: 2rem;"></i>
+                    <h6>Нет данных для режима {{ selected_mode|title }}</h6>
+                    <p class="text-muted small">Статистика для этого режима пока не доступна.</p>
+                    {% if is_admin %}
+                    <button class="btn btn-warning btn-sm" onclick="createModeData('{{ selected_mode }}', {{ player.id }})">
+                        <i class="fas fa-plus me-2"></i>Создать данные режима
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if is_admin %}
+    <div class="ascend-admin-panel mt-3">
+        <h6 class="text-danger mb-3">
+            <i class="fas fa-user-shield me-2"></i>Административная панель
+        </h6>
+        <form method="POST" action="{{ url_for('update_player_rating', player_id=player.id) }}">
+            <input type="hidden" name="game_mode_id" value="1">
+
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <label class="form-label small">K/D Рейтинг</label>
+                    <select class="tier-select form-select form-select-sm" name="kd_rating">
+                        <option value="F">F Tier</option>
+                        <option value="D">D Tier</option>
+                        <option value="C">C Tier</option>
+                        <option value="B">B Tier</option>
+                        <option value="A">A Tier</option>
+                        <option value="S">S Tier</option>
+                        <option value="S+">S+ Tier</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Рейтинг убийств</label>
+                    <select class="tier-select form-select form-select-sm" name="kill_rating">
+                        <option value="F">F Tier</option>
+                        <option value="D">D Tier</option>
+                        <option value="C">C Tier</option>
+                        <option value="B">B Tier</option>
+                        <option value="A">A Tier</option>
+                        <option value="S">S Tier</option>
+                        <option value="S+">S+ Tier</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Рейтинг целей</label>
+                    <select class="tier-select form-select form-select-sm" name="target_rating">
+                        <option value="F">F Tier</option>
+                        <option value="D">D Tier</option>
+                        <option value="C">C Tier</option>
+                        <option value="B">B Tier</option>
+                        <option value="A">A Tier</option>
+                        <option value="S">S Tier</option>
+                        <option value="S+">S+ Tier</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Эффективность</label>
+                    <select class="tier-select form-select form-select-sm" name="efficiency_rating">
+                        <option value="F">F Tier</option>
+                        <option value="D">D Tier</option>
+                        <option value="C">C Tier</option>
+                        <option value="B">B Tier</option>
+                        <option value="A">A Tier</option>
+                        <option value="S">S Tier</option>
+                        <option value="S+">S+ Tier</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <label class="form-label small">Заметки администратора</label>
+                <textarea class="form-control form-control-sm" name="admin_notes" rows="2" 
+                          placeholder="Дополнительные заметки..."></textarea>
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="fas fa-save me-1"></i>Сохранить оценки
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="autoCalculateRating({{ player.id }})">
+                    <i class="fas fa-calculator me-1"></i>Авто-расчет
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Load ASCEND ratings on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const selectedMode = '{{ selected_mode }}';
+    const playerId = {{ player.id }};
+    loadASCENDRatings(playerId, selectedMode);
+});
+
+function loadASCENDRatings(playerId, mode) {
+    const loading = document.getElementById('ratingLoading');
+    const content = document.getElementById('ratingContent');
+    const noData = document.getElementById('noDataMessage');
+
+    // Show loading
+    loading.style.display = 'block';
+    content.style.display = 'none';
+    noData.style.display = 'none';
+
+    // Simulate loading delay and fetch data (replace with actual API call)
+    // Example: fetch(`/api/player/${playerId}/ratings?mode=${mode}`)
+    fetch(`/api/player/${playerId}/ratings?mode=${mode}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            loading.style.display = 'none';
+            if (data && data.length > 0) {
+                renderRatingCards(data);
+                content.style.display = 'block';
+            } else {
+                noData.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching ASCEND ratings:', error);
+            loading.style.display = 'none';
+            noData.style.display = 'block'; // Show no data message on error
+        });
+}
+
+function renderRatingCards(ratings) {
+    const ratingContent = document.getElementById('ratingContent');
+    ratingContent.innerHTML = ''; // Clear existing content
+
+    const tierMapping = {
+        'F': 'tier-f', 'D': 'tier-d', 'C': 'tier-c',
+        'B': 'tier-b', 'A': 'tier-a', 'S': 'tier-s', 'S+': 'tier-s-plus'
+    };
+
+    ratings.forEach(rating => {
+        const tierClass = tierMapping[rating.tier] || 'tier-default';
+        const cardHtml = `
+            <div class="col-md-6 col-lg-3">
+                <div class="rating-card ${tierClass}">
+                    <div class="rating-label">${rating.label}</div>
+                    <div class="rating-tier">${rating.tier}</div>
+                    <div class="rating-stats">${rating.stats}</div>
+                </div>
+            </div>
+        `;
+        ratingContent.innerHTML += cardHtml;
+    });
+
+    // Add overall rating if available and not already handled by loop
+    const overallRating = ratings.find(r => r.label === 'Общий рейтинг');
+    if (overallRating) {
+        const overallTierClass = tierMapping[overallRating.tier] || 'tier-default';
+        const overallCardHtml = `
+            <div class="col-12">
+                <div class="rating-card overall-rating ${overallTierClass}">
+                    <div class="rating-label">${overallRating.label}</div>
+                    <div class="rating-tier">${overallRating.tier}</div>
+                    <div class="rating-stats">${overallRating.stats}</div>
+                </div>
+            </div>
+        `;
+        // Check if overall rating is already rendered as part of the loop
+        if (!ratingContent.querySelector('.overall-rating')) {
+            ratingContent.innerHTML += overallCardHtml;
+        }
+    }
+}
+
+
+function createModeData(mode, playerId) {
+    if (confirm('Создать данные для режима ' + mode + '?')) {
+        // Implement create mode data functionality
+        fetch(`/api/player/${playerId}/rating/1/create`, { // Assuming '1' is a placeholder for a mode ID
+            method: 'POST'
+        }).then(response => response.json())
+          .then(data => {
+              if (data.success) {
+                  location.reload();
+              } else {
+                  alert('Ошибка при создании данных');
+              }
+          })
+          .catch(error => {
+              console.error('Error creating mode data:', error);
+              alert('Произошла ошибка при создании данных.');
+          });
+    }
+}
+
+function autoCalculateRating(playerId) {
+    if (confirm('Автоматически рассчитать рейтинги на основе статистики?')) {
+        fetch(`/api/player/${playerId}/rating/1/auto-calculate`, { // Assuming '1' is a placeholder for a mode ID
+            method: 'POST'
+        }).then(response => response.json())
+          .then(data => {
+              if (data.success) {
+                  location.reload();
+              } else {
+                  alert('Ошибка при расчете рейтингов');
+              }
+          })
+          .catch(error => {
+              console.error('Error auto calculating rating:', error);
+              alert('Произошла ошибка при расчете рейтингов.');
+          });
+    }
+}
+</script>
